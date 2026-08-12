@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Environment variables (SECRETS!)
+.env
+.env.local
+.env.*.local
+
+# Build output
+FRONTEND/dist/
+FRONTEND/dist-ssr/
+
+# Local databases (contain user data)
+EXPRESS_BACKEND/data/*.db
+
+# User uploads
+EXPRESS_BACKEND/uploads/*
+!EXPRESS_BACKEND/uploads/.gitkeep
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+Thumbs.db

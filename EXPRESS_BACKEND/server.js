@@ -22,7 +22,16 @@ const PORT = process.env.PORT || 5000;
 // Enable CORS
 const corsOptions = {
   origin: function (origin, callback) {
-    callback(null, true);
+    const allowedOrigins = [
+      'http://localhost:5173',
+      'https://preai-zeta.vercel.app',
+      process.env.CORS_ORIGIN
+    ].filter(Boolean);
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
   },
   credentials: true,
 };
@@ -52,7 +61,7 @@ app.use('/api/chat', chatRoutes);
 app.use('/api/resume', resumeRoutes);
 
 // Start Server immediately and connect DB in background
-app.listen(PORT, () => {
-  console.log(`[Express Backend] Voice-Based AI Interviewer running on http://localhost:${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`[Express Backend] Voice-Based AI Interviewer running on port ${PORT}`);
   connectDB();
 });

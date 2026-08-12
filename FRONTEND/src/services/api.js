@@ -221,7 +221,10 @@ export async function startInterviewSession(domain = 'Software Engineering', dif
       headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ userId, domain, difficulty, type })
     });
-    if (!res.ok) throw new Error('Failed to start interview session');
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || `Failed to start interview session (Status: ${res.status})`);
+    }
     return await res.json();
   } catch (err) {
     console.error('[API Client] startSession error:', err);
@@ -249,7 +252,10 @@ export async function submitInterviewTurn(sessionId, currentQuestion, candidateT
       body: formData
     });
 
-    if (!res.ok) throw new Error('Failed to submit turn');
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || `Failed to submit turn (Status: ${res.status})`);
+    }
     return await res.json();
   } catch (err) {
     console.error('[API Client] submitTurn error:', err);
@@ -267,7 +273,10 @@ export async function finishInterviewSession(sessionId) {
       headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ sessionId })
     });
-    if (!res.ok) throw new Error('Failed to finish interview');
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || `Failed to finish interview (Status: ${res.status})`);
+    }
     return await res.json();
   } catch (err) {
     console.error('[API Client] finishInterview error:', err);

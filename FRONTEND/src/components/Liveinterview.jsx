@@ -296,7 +296,7 @@ export const Liveinterview = () => {
       }));
     } catch (err) {
       console.error('Error finishing interview:', err);
-      alert('Failed to compute analytics.');
+      alert(`Failed to compute analytics: ${err.message}`);
     } finally {
       setSubmitting(false);
     }

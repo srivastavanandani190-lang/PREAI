@@ -20,6 +20,7 @@ export const Liveinterview = () => {
   const [sessionId, setSessionId] = useState(null);
   const [currentQuestion, setCurrentQuestion] = useState('');
   const [turnIndex, setTurnIndex] = useState(1);
+  const TOTAL_QUESTIONS = 5; // Assumed standard interview length
   const [currentAnswer, setCurrentAnswer] = useState('');
   const [analyticsResult, setAnalyticsResult] = useState(null);
   const [timerSeconds, setTimerSeconds] = useState(0);
@@ -46,19 +47,37 @@ export const Liveinterview = () => {
   const [speechError, setSpeechError] = useState('');
   const isRecordingRef = useRef(false);
 
+  // Voice Modulation States
+  const [voices, setVoices] = useState([]);
+  const [selectedVoiceURI, setSelectedVoiceURI] = useState('');
+  const [voicePitch, setVoicePitch] = useState(1.0);
+  const [voiceRate, setVoiceRate] = useState(1.0);
+  const [showVoiceSettings, setShowVoiceSettings] = useState(false);
+  const voiceSettingsRef = useRef({ uri: '', pitch: 1.0, rate: 1.0 });
+
+  useEffect(() => {
+    voiceSettingsRef.current = { uri: selectedVoiceURI, pitch: voicePitch, rate: voiceRate };
+  }, [selectedVoiceURI, voicePitch, voiceRate]);
+
   // Text-to-Speech (TTS) with Voice Selection & Error Handling
   const speakText = (text) => {
     if ('speechSynthesis' in window && !isMuted && text) {
       try {
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.rate = 1.0;
-        utterance.pitch = 1.0;
+        utterance.rate = voiceSettingsRef.current.rate;
+        utterance.pitch = voiceSettingsRef.current.pitch;
         utterance.lang = 'en-US';
 
-        const voices = window.speechSynthesis.getVoices();
-        if (voices && voices.length > 0) {
-          const preferredVoice = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Samantha') || v.name.includes('David') || v.name.includes('Alex'))) || voices.find(v => v.lang.startsWith('en')) || voices[0];
+        const availableVoices = window.speechSynthesis.getVoices();
+        if (availableVoices && availableVoices.length > 0) {
+          let preferredVoice = null;
+          if (voiceSettingsRef.current.uri) {
+            preferredVoice = availableVoices.find(v => v.voiceURI === voiceSettingsRef.current.uri);
+          }
+          if (!preferredVoice) {
+            preferredVoice = availableVoices.find(v => v.lang.startsWith('en') && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Samantha') || v.name.includes('David') || v.name.includes('Alex'))) || availableVoices.find(v => v.lang.startsWith('en')) || availableVoices[0];
+          }
           if (preferredVoice) utterance.voice = preferredVoice;
         }
 
@@ -91,9 +110,19 @@ export const Liveinterview = () => {
   // Load SpeechSynthesis Voices
   useEffect(() => {
     if ('speechSynthesis' in window) {
-      window.speechSynthesis.getVoices();
-      const handleVoicesChanged = () => window.speechSynthesis.getVoices();
-      window.speechSynthesis.onvoiceschanged = handleVoicesChanged;
+      const loadVoices = () => {
+        const loadedVoices = window.speechSynthesis.getVoices();
+        if (loadedVoices.length > 0) {
+          setVoices(loadedVoices);
+          const defaultVoice = loadedVoices.find(v => v.lang.startsWith('en') && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Samantha'))) || loadedVoices.find(v => v.lang.startsWith('en')) || loadedVoices[0];
+          if (defaultVoice && !voiceSettingsRef.current.uri) {
+            setSelectedVoiceURI(defaultVoice.voiceURI);
+          }
+        }
+      };
+      
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
       return () => {
         if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = null;
       };
@@ -432,6 +461,20 @@ export const Liveinterview = () => {
         {/* Main Content Area */}
         <div className="flex-1 flex flex-col h-full bg-white border-r border-gray-200 p-6 md:p-8 overflow-y-auto">
           
+          {/* Progress Bar */}
+          <div className="mb-6 px-1">
+            <div className="flex justify-between items-center mb-2 text-sm font-bold text-gray-600">
+              <span>Interview Progress</span>
+              <span>Question {turnIndex} of {TOTAL_QUESTIONS}</span>
+            </div>
+            <div className="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden shadow-inner">
+              <div 
+                className="bg-gradient-to-r from-blue-500 to-indigo-600 h-2.5 rounded-full transition-all duration-700 ease-out" 
+                style={{ width: `${Math.min((turnIndex / TOTAL_QUESTIONS) * 100, 100)}%` }}
+              ></div>
+            </div>
+          </div>
+
           {/* AI Question Banner */}
           <div className="bg-gradient-to-r from-[#004F98] to-[#3b176f] text-white rounded-3xl p-6 mb-6 shadow-md">
             <div className="flex items-center justify-between mb-4">
@@ -445,13 +488,68 @@ export const Liveinterview = () => {
                 </div>
               </div>
 
-              <button
-                onClick={() => speakText(currentQuestion)}
-                className="flex items-center gap-1 bg-white/10 hover:bg-white/20 text-white text-xs px-3 py-1.5 rounded-full backdrop-blur-sm transition-all"
-              >
-                <span className="material-symbols-outlined text-[16px]">replay</span> Replay AI Voice
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setShowVoiceSettings(!showVoiceSettings)}
+                  className={`flex items-center gap-1 ${showVoiceSettings ? 'bg-white/30' : 'bg-white/10 hover:bg-white/20'} text-white text-xs px-3 py-1.5 rounded-full backdrop-blur-sm transition-all`}
+                >
+                  <span className="material-symbols-outlined text-[16px]">tune</span> Modulation
+                </button>
+                <button
+                  onClick={() => speakText(currentQuestion)}
+                  className="flex items-center gap-1 bg-white/10 hover:bg-white/20 text-white text-xs px-3 py-1.5 rounded-full backdrop-blur-sm transition-all"
+                >
+                  <span className="material-symbols-outlined text-[16px]">replay</span> Replay AI Voice
+                </button>
+              </div>
             </div>
+
+            {showVoiceSettings && (
+              <div className="bg-white/5 border border-white/20 rounded-xl p-4 mb-4 backdrop-blur-sm">
+                <h4 className="text-sm font-bold mb-3 text-blue-100 flex items-center gap-2">
+                  <span className="material-symbols-outlined text-[16px]">settings_voice</span>
+                  Voice Modulation Settings
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs text-blue-200">AI Voice</label>
+                    <select
+                      value={selectedVoiceURI}
+                      onChange={(e) => {
+                        setSelectedVoiceURI(e.target.value);
+                        setTimeout(() => speakText(currentQuestion), 100);
+                      }}
+                      className="bg-[#004F98] text-white text-xs border border-white/20 rounded p-1.5 outline-none cursor-pointer"
+                    >
+                      {voices.length === 0 && <option>Loading voices...</option>}
+                      {voices.filter(v => v.lang.startsWith('en')).map(v => (
+                        <option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs text-blue-200 flex justify-between">Pitch: {voicePitch.toFixed(1)}</label>
+                    <input 
+                      type="range" min="0.5" max="2.0" step="0.1" 
+                      value={voicePitch} 
+                      onChange={(e) => setVoicePitch(parseFloat(e.target.value))} 
+                      onMouseUp={() => setTimeout(() => speakText(currentQuestion), 100)}
+                      className="w-full cursor-pointer"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs text-blue-200 flex justify-between">Speed: {voiceRate.toFixed(1)}</label>
+                    <input 
+                      type="range" min="0.5" max="2.0" step="0.1" 
+                      value={voiceRate} 
+                      onChange={(e) => setVoiceRate(parseFloat(e.target.value))} 
+                      onMouseUp={() => setTimeout(() => speakText(currentQuestion), 100)}
+                      className="w-full cursor-pointer"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/15">
               <p className="text-lg font-bold leading-relaxed">{currentQuestion}</p>
@@ -529,17 +627,17 @@ export const Liveinterview = () => {
 
               <button
                 disabled={submitting}
-                onClick={handleNextTurn}
-                className="px-8 py-3.5 rounded-2xl bg-[#004F98] text-white font-bold hover:bg-[#2d1255] transition-all flex items-center gap-2 shadow-md cursor-pointer disabled:opacity-50"
+                onClick={turnIndex >= TOTAL_QUESTIONS ? handleFinishInterview : handleNextTurn}
+                className={`px-8 py-3.5 rounded-2xl text-white font-bold transition-all flex items-center gap-2 shadow-md cursor-pointer disabled:opacity-50 ${turnIndex >= TOTAL_QUESTIONS ? 'bg-green-600 hover:bg-green-700' : 'bg-[#004F98] hover:bg-[#2d1255]'}`}
               >
                 {submitting ? (
                   <>
                     <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    Uploading Audio & Generating Turn...
+                    {turnIndex >= TOTAL_QUESTIONS ? 'Finishing Interview...' : 'Uploading Audio & Generating Turn...'}
                   </>
                 ) : (
                   <>
-                    Next Turn <span className="material-symbols-outlined">arrow_forward</span>
+                    {turnIndex >= TOTAL_QUESTIONS ? 'Complete Interview' : 'Next Turn'} <span className="material-symbols-outlined">{turnIndex >= TOTAL_QUESTIONS ? 'check_circle' : 'arrow_forward'}</span>
                   </>
                 )}
               </button>

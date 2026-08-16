@@ -112,16 +112,31 @@ export const db = {
 
   async getSession(sessionId) {
     if (isMongoConnected) {
-      const doc = await MongoSession.findById(sessionId);
-      return doc ? doc.toObject() : null;
+      try {
+        if (mongoose.Types.ObjectId.isValid(sessionId)) {
+          const doc = await MongoSession.findById(sessionId);
+          if (doc) return doc.toObject();
+        }
+      } catch (e) {
+        console.warn('[MongoDB Warning] getSession fallback to NeDB:', e.message);
+      }
     }
     return await sessionStore.findOne({ _id: sessionId });
   },
 
   async updateSession(sessionId, updates) {
     if (isMongoConnected) {
-      const doc = await MongoSession.findByIdAndUpdate(sessionId, { $set: updates }, { new: true });
-      return doc ? doc.toObject() : null;
+      try {
+        if (mongoose.Types.ObjectId.isValid(sessionId)) {
+          const doc = await MongoSession.findByIdAndUpdate(sessionId, { $set: updates }, { new: true });
+          if (doc) return doc.toObject();
+        }
+      } catch (e) {
+        console.warn('[MongoDB Warning] updateSession fallback to NeDB:', e.message);
+      }
+      // fallback to nedb if not found or invalid id
+      await sessionStore.update({ _id: sessionId }, { $set: updates });
+      return await sessionStore.findOne({ _id: sessionId });
     }
     await sessionStore.update({ _id: sessionId }, { $set: updates });
     return await sessionStore.findOne({ _id: sessionId });

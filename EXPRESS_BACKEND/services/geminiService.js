@@ -278,6 +278,7 @@ export async function evaluateInterviewAnalytics(domain = 'Software Engineering'
 
       Task:
       Perform a deep, objective analysis of the candidate's performance across technical knowledge, problem-solving, and communication clarity.
+      CRITICAL SCORING RULE: If the candidate provided 'No response provided.' or left the answer completely blank, you MUST give a score of 0 for that specific question. If all questions are blank, the overallScore and categoryScores MUST be exactly 0.
 
       Output Requirements:
       Return strictly VALID JSON (no markdown formatting, no fences, no surrounding conversational text) matching this EXACT schema:
@@ -329,10 +330,12 @@ export async function evaluateInterviewAnalytics(domain = 'Software Engineering'
 
   // Dynamic Fallback Analytics (when API key is missing or fails)
   const questionBreakdown = fullTurnHistory.map((t) => {
-    const wordCount = (t.candidateTranscript || '').split(' ').length;
+    const transcript = t.candidateTranscript || '';
+    const wordCount = transcript.trim().length === 0 ? 0 : transcript.trim().split(/\s+/).length;
     // Calculate a dynamic score based on the length and detail of the answer
     let itemScore = 5;
-    if (wordCount > 60) itemScore = 9;
+    if (wordCount === 0) itemScore = 0;
+    else if (wordCount > 60) itemScore = 9;
     else if (wordCount > 40) itemScore = 8;
     else if (wordCount > 20) itemScore = 6;
     else if (wordCount < 5) itemScore = 3;

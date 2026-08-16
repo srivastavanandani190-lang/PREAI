@@ -257,9 +257,9 @@ export function Home() {
                   Standard difficulty levels
                 </li>
               </ul>
-              <button className="w-full py-3 rounded-xl font-bold text-white border border-blue-500/50 transition-all duration-300 group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-indigo-600 group-hover:border-transparent group-hover:shadow-[0_0_20px_rgba(59,130,246,0.4)]">
+              <Link to="/login" className="block text-center w-full py-3 rounded-xl font-bold text-white border border-blue-500/50 transition-all duration-300 group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-indigo-600 group-hover:border-transparent group-hover:shadow-[0_0_20px_rgba(59,130,246,0.4)]">
                 Get Started
-              </button>
+              </Link>
             </div>
 
             {/* Pro Plan */}
@@ -296,9 +296,9 @@ export function Home() {
                   System Design & Database rounds
                 </li>
               </ul>
-              <button className="w-full py-3 rounded-xl font-bold text-white border border-blue-500/50 transition-all duration-300 group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-indigo-600 group-hover:border-transparent group-hover:shadow-[0_0_20px_rgba(59,130,246,0.4)]">
+              <Link to="/login" className="block text-center w-full py-3 rounded-xl font-bold text-white border border-blue-500/50 transition-all duration-300 group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-indigo-600 group-hover:border-transparent group-hover:shadow-[0_0_20px_rgba(59,130,246,0.4)]">
                 Start Pro Trial
-              </button>
+              </Link>
             </div>
 
             {/* Elite Plan */}
@@ -330,9 +330,9 @@ export function Home() {
                   1-on-1 expert resume review
                 </li>
               </ul>
-              <button className="w-full py-3 rounded-xl font-bold text-white border border-blue-500/50 transition-all duration-300 group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-indigo-600 group-hover:border-transparent group-hover:shadow-[0_0_20px_rgba(59,130,246,0.4)]">
+              <Link to="/login" className="block text-center w-full py-3 rounded-xl font-bold text-white border border-blue-500/50 transition-all duration-300 group-hover:bg-gradient-to-r group-hover:from-blue-600 group-hover:to-indigo-600 group-hover:border-transparent group-hover:shadow-[0_0_20px_rgba(59,130,246,0.4)]">
                 Go Elite
-              </button>
+              </Link>
             </div>
 
           </div>
